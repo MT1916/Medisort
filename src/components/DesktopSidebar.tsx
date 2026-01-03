@@ -94,7 +94,7 @@ const DesktopSidebar: React.FC = () => {
           <LogOut className="w-5 h-5" />
           <span className="text-sm font-medium">Sign Out</span>
         </button>
-        <p className="text-xs text-center text-gray-400">v1.0</p>
+        <p className="text-xs text-center text-gray-400">v1.2</p>
       </div>
     </aside>
   );

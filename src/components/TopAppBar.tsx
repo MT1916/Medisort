@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { Bell, Pill } from 'lucide-react';
+import { useAlert } from '../context/AlertContext';
 
 interface TopAppBarProps {
   notificationCount?: number;
@@ -19,6 +20,8 @@ interface TopAppBarProps {
  * - Shared across all pages in the app
  */
 const TopAppBar: React.FC<TopAppBarProps> = ({ notificationCount = 0 }) => {
+  const { isDrawerOpen, openDrawer, closeDrawer } = useAlert();
+
   // Badge text: limit to 99, show "99+" for larger counts
   const badgeText = notificationCount > 99 ? '99+' : String(notificationCount);
   const showBadge = notificationCount > 0;
@@ -53,6 +56,7 @@ const TopAppBar: React.FC<TopAppBarProps> = ({ notificationCount = 0 }) => {
         <div className="flex items-center gap-1">
           {/* Notification Bell Button */}
           <button
+            onClick={() => isDrawerOpen ? closeDrawer() : openDrawer()}
             className="relative w-12 h-12 flex items-center justify-center rounded-lg hover:bg-blue-500 active:bg-blue-800 transition-colors duration-150 dark:hover:bg-blue-800 dark:active:bg-blue-700"
             aria-label={`Notifications ${notificationCount > 0 ? `(${notificationCount} new)` : ''}`}
             title="View alerts and notifications"

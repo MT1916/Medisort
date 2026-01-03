@@ -14,13 +14,14 @@ const SellPage: React.FC = () => {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [showResults, setShowResults] = useState(false);
-  const [discount, setDiscount] = useState(0);
+  const [discountPercent, setDiscountPercent] = useState<string>('');
   const [focusedItemId, setFocusedItemId] = useState<string | null>(null);
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   const searchRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const quantityInputRefs = useRef<{ [key: string]: HTMLInputElement | null }>({});
+  const discountInputRef = useRef<HTMLInputElement>(null);
 
   // Detect if device is mobile
   const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
@@ -151,28 +152,49 @@ const SellPage: React.FC = () => {
   };
 
   // Handle Enter key on quantity input
-  const handleQuantityKeyPress = (e: React.KeyboardEvent<HTMLInputElement>, itemId: string) => {
+  const handleQuantityKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      (e.target as HTMLInputElement).blur();
-      if (cart.length === 1) {
-        handleCompleteSale();
+      // Move focus to Discount input
+      if (discountInputRef.current) {
+        discountInputRef.current.focus();
+        discountInputRef.current.select();
       }
     }
   };
 
-  // Handle discount change
-  const handleDiscountChange = (value: string) => {
-    const discountValue = parseFloat(value) || 0;
-    if (discountValue < 0) {
-      setDiscount(0);
-    } else if (discountValue > total) {
-      setDiscount(total);
-      toast.error('Discount cannot exceed subtotal');
-    } else {
-      setDiscount(discountValue);
+  // Handle Discount Enter key to complete sale
+  const handleDiscountKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleCompleteSale();
     }
   };
+
+  // Handle discount change (percentage)
+  const handleDiscountChange = (value: string) => {
+    if (value === '') {
+      setDiscountPercent('');
+      return;
+    }
+
+    // Allow typing only numbers
+    const numValue = parseFloat(value);
+
+    if (isNaN(numValue)) return;
+
+    if (numValue < 0) {
+      setDiscountPercent('0');
+    } else if (numValue > 100) {
+      setDiscountPercent('100');
+      toast.error('Discount cannot exceed 100%');
+    } else {
+      setDiscountPercent(value);
+    }
+  };
+
+  const discountAmount = total * (parseFloat(discountPercent) || 0) / 100;
+  const finalTotal = total - discountAmount;
 
   // STEP 3: Complete sale
   const handleCompleteSale = async () => {
@@ -201,8 +223,8 @@ const SellPage: React.FC = () => {
           phone: 'N/A'
         },
         items: saleItems,
-        total_amount: total - discount,
-        discount,
+        total_amount: finalTotal,
+        discount: discountAmount,
         gst: 0,
         payment_method: 'cash'
       });
@@ -221,7 +243,7 @@ const SellPage: React.FC = () => {
 
 
       clearCart();
-      setDiscount(0);
+      setDiscountPercent('');
       setFocusedItemId(null);
 
       // Focus back on search
@@ -241,8 +263,6 @@ const SellPage: React.FC = () => {
       setFocusedItemId(null);
     }
   };
-
-  const finalTotal = total - discount;
 
   return (
     <div className="min-h-screen bg-gray-50 pb-24 lg:pb-6">
@@ -369,7 +389,7 @@ const SellPage: React.FC = () => {
                       max={item.stock}
                       value={item.quantity}
                       onChange={(e) => handleQuantityChange(item.id, e.target.value)}
-                      onKeyPress={(e) => handleQuantityKeyPress(e, item.id)}
+                      onKeyPress={(e) => handleQuantityKeyPress(e)}
                       className="w-20 px-3 py-2 border border-gray-300 rounded-lg text-center font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                     />
                     <button
@@ -394,16 +414,24 @@ const SellPage: React.FC = () => {
               </div>
 
               <div className="flex justify-between items-center">
-                <span className="font-medium text-gray-700">Discount:</span>
-                <input
-                  type="number"
-                  min="0"
-                  max={total}
-                  value={discount}
-                  onChange={(e) => handleDiscountChange(e.target.value)}
-                  placeholder="0"
-                  className="w-32 px-3 py-2 border border-gray-300 rounded-lg text-right font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                />
+                <div className="flex flex-col">
+                  <span className="font-medium text-gray-700">Discount (%)</span>
+                  {discountAmount > 0 && (
+                    <span className="text-xs text-green-600">-₹{discountAmount.toFixed(2)}</span>
+                  )}
+                </div>
+                <div className="relative w-32">
+                  <input
+                    ref={discountInputRef}
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={discountPercent}
+                    onChange={(e) => handleDiscountChange(e.target.value)}
+                    onKeyPress={handleDiscountKeyPress}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-right font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  />
+                </div>
               </div>
 
               <div className="flex justify-between text-lg font-bold text-gray-900 pt-2 border-t border-gray-200">

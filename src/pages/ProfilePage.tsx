@@ -192,6 +192,11 @@ const ProfilePage: React.FC = () => {
           </div>
         </div>
       </main>
+
+      {/* App Version - Mobile/Desktop Footer */}
+      <div className="pb-24 lg:pb-8 text-center text-gray-400 text-xs mt-8">
+        <p>App Version v1.2</p>
+      </div>
     </div>
   );
 };
